@@ -4,7 +4,7 @@ export interface HeroPhaseState {
   phase: HeroPhase;
   /** Raw clamped scroll progress across the 400vh hero container [0..1] */
   progress: number;
-  /** Normalized progress within Phase 1 (0% -> 45%) used for video scrubbing [0..1] */
+  /** Linearly mapped progress within 2% -> 45% used for video scrubbing [0..1] */
   videoProgress: number;
   /** Normalized progress within Phase 2 (45% -> 70%) used for zoom/crossfade [0..1] */
   transitionProgress: number;
@@ -14,8 +14,14 @@ export interface HeroPhaseState {
   videoScale: number;
   /** Video opacity: 1.0 in Phase 1, fades smoothly 1.0 -> 0.0 across Phase 2 */
   videoOpacity: number;
-  /** Phase 1 floating title opacity */
+  /** Phase 1 floating title overlay opacity: 1 -> 0 across 0% -> 6% scroll */
   heroTitleOpacity: number;
+  /** Phase 1 dark contrast scrim opacity: 1 -> 0 across 0% -> 6% scroll */
+  heroScrimOpacity: number;
+  /** Phase 1 floating title vertical translation in px: 0 -> -24 across 0% -> 6% scroll */
+  heroTitleTranslateY: number;
+  /** Whether the hero title overlay should accept pointer events */
+  heroTitleInteractive: boolean;
   /** Phase 2 transitional headline opacity */
   transitionOverlayOpacity: number;
   /** Phase 3 studio 3D canvas opacity [0..1] */
@@ -24,6 +30,8 @@ export interface HeroPhaseState {
   is3DInteractive: boolean;
 }
 
+export const HERO_OVERLAY_FADE_END = 0.06;
+export const VIDEO_SCRUB_START = 0.02;
 export const PHASE_1_END = 0.45;
 export const PHASE_2_END = 0.7;
 
@@ -39,14 +47,18 @@ export function smoothstep(edge0: number, edge1: number, x: number): number {
 
 /**
  * Computes all visual and interactive states across the 400vh scroll-driven hero:
- * - Phase 1 (0%–45%): Video scrub installation
+ * - 0%–6%: Hero title, spec strip, Scroll cue, and dark scrim fade out (opacity 1->0, translateY 0->-24px)
+ * - Phase 1 (2%–45%): Linear video scrub installation (locked at frame 0 below 2%)
  * - Phase 2 (45%–70%): Scale-up (1.0 -> 1.25) and crossfade to dark studio
  * - Phase 3 (70%–100%): Interactive 3D LONGi Hi-MO 9 panel studio
  */
 export function computeHeroPhaseState(rawProgress: number): HeroPhaseState {
   const progress = clamp01(rawProgress);
 
-  const videoProgress = clamp01(progress / PHASE_1_END);
+  // Linearly map 2% -> 45% scroll progress to 0 -> 1 video playback position
+  const videoProgress = clamp01(
+    (progress - VIDEO_SCRUB_START) / (PHASE_1_END - VIDEO_SCRUB_START)
+  );
   const transitionProgress = clamp01((progress - PHASE_1_END) / (PHASE_2_END - PHASE_1_END));
   const studioProgress = clamp01((progress - PHASE_2_END) / (1 - PHASE_2_END));
 
@@ -61,8 +73,12 @@ export function computeHeroPhaseState(rawProgress: number): HeroPhaseState {
   const videoScale = 1 + easedTransition * 0.25;
   const videoOpacity = 1 - smoothstep(0.12, 0.95, transitionProgress);
 
-  // Fade hero title out cleanly near the end of Phase 1
-  const heroTitleOpacity = 1 - smoothstep(0.32, 0.46, progress);
+  // Immediately fade hero text + dark contrast scrim across 0% -> 6% scroll
+  const overlayFade = smoothstep(0, HERO_OVERLAY_FADE_END, progress);
+  const heroTitleOpacity = 1 - overlayFade;
+  const heroScrimOpacity = 1 - overlayFade;
+  const heroTitleTranslateY = overlayFade === 0 ? 0 : -24 * overlayFade;
+  const heroTitleInteractive = heroTitleOpacity > 0.02;
 
   // Bell curve for Phase 2 transition copy (peaks around 57% scroll)
   const transitionIn = smoothstep(0.45, 0.54, progress);
@@ -82,6 +98,9 @@ export function computeHeroPhaseState(rawProgress: number): HeroPhaseState {
     videoScale,
     videoOpacity,
     heroTitleOpacity,
+    heroScrimOpacity,
+    heroTitleTranslateY,
+    heroTitleInteractive,
     transitionOverlayOpacity,
     studioOpacity,
     is3DInteractive,

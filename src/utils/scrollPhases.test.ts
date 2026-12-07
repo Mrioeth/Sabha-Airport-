@@ -4,9 +4,11 @@ import {
   computeEnergyFlowState,
   computeHeroPhaseState,
   detectImageContentBounds,
+  HERO_OVERLAY_FADE_END,
   lerpDamped,
   PHASE_1_END,
   PHASE_2_END,
+  VIDEO_SCRUB_START,
 } from './scrollPhases';
 import {
   ENGINEERING_KPIS,
@@ -14,19 +16,44 @@ import {
   PROJECT_NUMBERS,
 } from '../config/projectConfig';
 
-test('hero Phase 1 (0% to 45%) scrubs installation video with scale 1 and full opacity', () => {
-  const start = computeHeroPhaseState(0);
-  assert.equal(start.phase, 1);
-  assert.equal(start.videoProgress, 0);
-  assert.equal(start.videoScale, 1);
-  assert.equal(start.videoOpacity, 1);
-  assert.equal(start.studioOpacity, 0);
-  assert.equal(start.is3DInteractive, false);
+test('hero overlay and dark scrim fade out between 0% and 6% scroll with -24px lift', () => {
+  const top = computeHeroPhaseState(0);
+  assert.equal(top.phase, 1);
+  assert.equal(top.heroTitleOpacity, 1);
+  assert.equal(top.heroScrimOpacity, 1);
+  assert.equal(top.heroTitleTranslateY, 0);
+  assert.equal(top.heroTitleInteractive, true);
+  assert.equal(top.videoProgress, 0);
+  assert.equal(top.videoScale, 1);
+  assert.equal(top.videoOpacity, 1);
 
-  const mid = computeHeroPhaseState(PHASE_1_END / 2);
+  const midFade = computeHeroPhaseState(HERO_OVERLAY_FADE_END / 2);
+  assert.ok(Math.abs(midFade.heroTitleOpacity - 0.5) < 1e-6);
+  assert.ok(Math.abs(midFade.heroScrimOpacity - 0.5) < 1e-6);
+  assert.ok(Math.abs(midFade.heroTitleTranslateY - -12) < 1e-6);
+
+  const faded = computeHeroPhaseState(HERO_OVERLAY_FADE_END);
+  assert.equal(faded.heroTitleOpacity, 0);
+  assert.equal(faded.heroScrimOpacity, 0);
+  assert.equal(faded.heroTitleTranslateY, -24);
+  assert.equal(faded.heroTitleInteractive, false);
+});
+
+test('hero Phase 1 locks video at frame 0 until 2% and scrubs linearly across 2% to 45%', () => {
+  const beforeScrub = computeHeroPhaseState(0.01);
+  assert.equal(beforeScrub.videoProgress, 0);
+
+  const atStart = computeHeroPhaseState(VIDEO_SCRUB_START);
+  assert.equal(atStart.videoProgress, 0);
+
+  const midpointProgress = (VIDEO_SCRUB_START + PHASE_1_END) / 2;
+  const mid = computeHeroPhaseState(midpointProgress);
   assert.equal(mid.phase, 1);
   assert.ok(Math.abs(mid.videoProgress - 0.5) < 1e-6);
   assert.equal(mid.videoScale, 1);
+
+  const atEnd = computeHeroPhaseState(PHASE_1_END);
+  assert.equal(atEnd.videoProgress, 1);
 });
 
 test('hero Phase 2 (45% to 70%) scales video up to 1.25 and crossfades into dark studio', () => {

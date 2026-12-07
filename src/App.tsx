@@ -85,14 +85,14 @@ export default function App() {
 
   // Resolved active media URLs (local override takes priority over bundled presentation defaults)
   const heroVideoUrl =
-    customMedia.heroInstallationVideo?.url ?? BUNDLED_ASSETS.aerialCanopyVideo;
+    customMedia.heroInstallationVideo?.url ?? BUNDLED_ASSETS.heroInstallationVideo;
   const panelFrontTextureUrl =
     customMedia.panelFrontTexture?.url ?? BUNDLED_ASSETS.himo9Front;
   const panelBackTextureUrl =
     customMedia.panelBackTexture?.url ?? BUNDLED_ASSETS.himo9Back;
   const groundVideoUrl = customMedia.groundPushInVideo?.url ?? null;
   const aerialVideoUrl =
-    customMedia.aerialOverviewVideo?.url ?? BUNDLED_ASSETS.aerialCanopyVideo;
+    customMedia.aerialOverviewVideo?.url ?? BUNDLED_ASSETS.aerialOverviewVideo;
   const nightVideoUrl = customMedia.nightRevealVideo?.url ?? null;
 
   return (

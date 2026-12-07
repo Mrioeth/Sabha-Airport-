@@ -32,7 +32,6 @@ export function ScrollHeroSection({
   // Smooth rAF interpolation state for Apple-grade lag-free scroll scrubbing
   const targetScrollProgressRef = useRef(0);
   const smoothScrollProgressRef = useRef(0);
-  const lastVideoSeekRef = useRef(-1);
 
   useEffect(() => {
     let rafId = 0;
@@ -66,22 +65,32 @@ export function ScrollHeroSection({
           ? target
           : lerpDamped(current, target, 10, dt);
 
-      if (Math.abs(next - current) > 0.0002 || next !== current) {
+      const stateChanged = Math.abs(next - current) > 0.0002 || next !== current;
+      if (stateChanged) {
         smoothScrollProgressRef.current = next;
-        const computed = computeHeroPhaseState(next);
-        setHeroState(computed);
+      }
 
-        // Smoothly scrub video timeline during Phase 1 & Phase 2
-        const video = videoRef.current;
-        if (video && video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
-          const desiredTime = computed.videoProgress * Math.max(0, video.duration - 0.05);
-          if (Math.abs(desiredTime - lastVideoSeekRef.current) > 0.016) {
-            lastVideoSeekRef.current = desiredTime;
-            try {
-              video.currentTime = desiredTime;
-            } catch {
-              // Ignore seek errors while media buffer warms
-            }
+      const computed = computeHeroPhaseState(smoothScrollProgressRef.current);
+      if (stateChanged) {
+        setHeroState(computed);
+      }
+
+      // Lock playback paused and scrub strictly on scroll (2% -> 45% mapped linearly to 0 -> duration)
+      const video = videoRef.current;
+      if (video && video.readyState >= 2 && Number.isFinite(video.duration) && video.duration > 0) {
+        if (!video.paused) {
+          video.pause();
+        }
+        const targetTime =
+          computed.videoProgress <= 0
+            ? 0.001
+            : Math.min(video.duration, Math.max(0.001, computed.videoProgress * video.duration));
+
+        if (Math.abs(video.currentTime - targetTime) > 0.015) {
+          try {
+            video.currentTime = targetTime;
+          } catch {
+            // Ignore seek errors while media buffer warms
           }
         }
       }
@@ -144,22 +153,43 @@ export function ScrollHeroSection({
               const v = e.currentTarget;
               setVideoDuration(v.duration || 0);
               v.pause();
-              v.currentTime = heroState.videoProgress * Math.max(0, (v.duration || 0) - 0.05);
+              const currentState = computeHeroPhaseState(smoothScrollProgressRef.current);
+              const initialTime =
+                currentState.videoProgress <= 0
+                  ? 0.001
+                  : Math.min(v.duration || 0, Math.max(0.001, currentState.videoProgress * (v.duration || 0)));
+              try {
+                v.currentTime = initialTime;
+              } catch {
+                // Ignore if seekable range is still initializing
+              }
             }}
             className="h-full w-full object-cover"
           />
 
-          {/* Measured Contrast Scrim for WCAG AA Legibility over Desert Daylight Video */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070B14] via-[#070B14]/45 to-[#070B14]/60" />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070B14]/80 via-[#070B14]/25 to-transparent" />
+          {/* Measured Contrast Scrim — fades completely from 0% to 6% scroll for unobstructed video */}
+          <div
+            data-testid="hero-contrast-scrim"
+            className="pointer-events-none absolute inset-0 will-change-[opacity]"
+            style={{ opacity: heroState.heroScrimOpacity }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-[#070B14] via-[#070B14]/45 to-[#070B14]/60" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#070B14]/80 via-[#070B14]/25 to-transparent" />
+          </div>
         </div>
 
-        {/* PHASE 1 FLOATING EXECUTIVE TITLE OVERLAY */}
+        {/* PHASE 1 FLOATING EXECUTIVE TITLE OVERLAY (fades 0% -> 6% with -24px lift) */}
         <div
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end pb-24 sm:pb-28"
-          style={{ opacity: heroState.heroTitleOpacity }}
+          data-testid="hero-title-overlay"
+          className="absolute inset-0 z-10 flex flex-col justify-end pb-24 sm:pb-28 will-change-[opacity,transform]"
+          style={{
+            opacity: heroState.heroTitleOpacity,
+            transform: `translate3d(0, ${heroState.heroTitleTranslateY.toFixed(2)}px, 0)`,
+            pointerEvents: heroState.heroTitleInteractive ? 'auto' : 'none',
+            visibility: heroState.heroTitleOpacity <= 0.005 ? 'hidden' : 'visible',
+          }}
         >
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="pointer-events-none mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl">
               <p className="text-xs sm:text-sm font-medium text-amber-400 tracking-wide">
                 {COPY.hero.kicker[lang]}

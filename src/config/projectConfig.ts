@@ -54,7 +54,10 @@ export const PROJECT_NUMBERS = {
 } as const;
 
 export const BUNDLED_ASSETS = {
-  aerialCanopyVideo: '/assets/aistudio/001.2_4d6523f5.mp4',
+  // Dedicated Hero Phase 1 installation clip slot (replace with uploaded 001.mp4 when attached)
+  heroInstallationVideo: '/assets/aistudio/001.2_4d6523f5.mp4',
+  // Dedicated Architectural Showcase aerial overview clip (001.2)
+  aerialOverviewVideo: '/assets/aistudio/001.2_4d6523f5.mp4',
   himo9Front: '/assets/aistudio/Hi_MO_9_d9d1451b0d_944e67c5.png',
   himo9Back: '/assets/aistudio/Hi_MO_9_571c378687_83d03d14.png',
   himo9Angle45: '/assets/aistudio/Hi_MO_9_45_ba032e31ea_fd208996.png',
@@ -65,7 +68,7 @@ export const MEDIA_SLOTS: MediaSlotConfig[] = [
   {
     key: 'heroInstallationVideo',
     expectedPath: '/media/001.mp4',
-    bundledFallback: BUNDLED_ASSETS.aerialCanopyVideo,
+    bundledFallback: BUNDLED_ASSETS.heroInstallationVideo,
     accept: 'video/mp4,video/webm',
     kind: 'video',
     label: {
@@ -125,7 +128,7 @@ export const MEDIA_SLOTS: MediaSlotConfig[] = [
   {
     key: 'aerialOverviewVideo',
     expectedPath: '/media/001-2.mp4',
-    bundledFallback: BUNDLED_ASSETS.aerialCanopyVideo,
+    bundledFallback: BUNDLED_ASSETS.aerialOverviewVideo,
     accept: 'video/mp4,video/webm',
     kind: 'video',
     label: {
