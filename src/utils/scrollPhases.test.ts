@@ -111,3 +111,20 @@ test('detectImageContentBounds trims white studio margins cleanly', () => {
   const bounds = detectImageContentBounds(rgba, 4, 4);
   assert.deepEqual(bounds, { x: 1, y: 1, width: 2, height: 2 });
 });
+
+test('isSoftwareOrDisabledRenderer safely flags Disabled GL_RENDERER and software rasterizers', async () => {
+  const { isSoftwareOrDisabledRenderer } = await import('./webglSupport');
+  assert.deepEqual(isSoftwareOrDisabledRenderer('Disabled'), {
+    disabled: true,
+    software: true,
+  });
+  assert.deepEqual(isSoftwareOrDisabledRenderer('Google SwiftShader'), {
+    disabled: false,
+    software: true,
+  });
+  assert.deepEqual(isSoftwareOrDisabledRenderer('ANGLE (Apple, Apple M3 Pro, OpenGL 4.1)'), {
+    disabled: false,
+    software: false,
+  });
+});
+

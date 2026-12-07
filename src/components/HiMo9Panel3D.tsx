@@ -12,6 +12,8 @@ import {
   PROJECT_NUMBERS,
 } from '../config/projectConfig';
 import { detectImageContentBounds } from '../utils/scrollPhases';
+import { acquireWebGLContext } from '../utils/webglSupport';
+import { Css3DRotation, HiMo9PanelCss3D } from './HiMo9PanelCss3D';
 
 interface HiMo9Panel3DProps {
   lang: Language;
@@ -23,25 +25,19 @@ interface HiMo9Panel3DProps {
 const DEFAULT_CAMERA_POS: [number, number, number] = [2.15, 0.52, 4.35];
 const DEFAULT_CAMERA_TARGET: [number, number, number] = [0, -0.18, 0];
 
+const DEFAULT_CSS3D_ROTATION: Css3DRotation = { rotX: 6, rotY: -22 };
+
+const HOTSPOT_CSS3D_ROTATIONS: Record<PanelHotspotConfig['id'], Css3DRotation> = {
+  'front-cells': { rotX: 6, rotY: -10 },
+  'rear-bifacial': { rotX: 4, rotY: 165 },
+  'aluminum-frame': { rotX: 12, rotY: -36 },
+  'hybrid-routing': { rotX: -6, rotY: 205 },
+};
+
 // Pre-allocated scratch vectors for zero-GC render loop
 const _projVec = new THREE.Vector3();
 const _targetPos = new THREE.Vector3();
 const _targetLook = new THREE.Vector3();
-
-function detectSoftwareWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return true;
-  }
-}
 
 /**
  * Generates a procedural brushed anodized aluminum bump/roughness CanvasTexture.
@@ -225,6 +221,7 @@ export function HiMo9Panel3D({
   );
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [css3dTargetRot, setCss3dTargetRot] = useState<Css3DRotation>(DEFAULT_CSS3D_ROTATION);
 
   // Refs bridging React controls into the stable WebGL lifecycle without remounting
   const cameraGoalRef = useRef<{
@@ -249,31 +246,48 @@ export function HiMo9Panel3D({
 
   const flyCameraTo = (
     pos: [number, number, number],
-    target: [number, number, number]
+    target: [number, number, number],
+    fallbackRot?: Css3DRotation
   ) => {
+    if (fallbackRot) {
+      setCss3dTargetRot({ ...fallbackRot });
+    }
     cameraGoalRef.current = { pos, target, active: true };
     requestRenderRef.current();
   };
 
   const handleSelectHotspot = (hotspot: PanelHotspotConfig) => {
     setActiveHotspotId(hotspot.id);
-    flyCameraTo(hotspot.cameraPosition, hotspot.cameraTarget);
+    flyCameraTo(
+      hotspot.cameraPosition,
+      hotspot.cameraTarget,
+      HOTSPOT_CSS3D_ROTATIONS[hotspot.id]
+    );
   };
 
   const handleResetView = () => {
     setActiveHotspotId(null);
-    flyCameraTo(DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET);
+    flyCameraTo(DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET, DEFAULT_CSS3D_ROTATION);
   };
 
-  // Mount Three.js WebGLRenderer once
+  // Mount Three.js WebGLRenderer once — strictly after verifying WebGL context availability
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareWebGL();
+    const canvas = document.createElement('canvas');
+    const probe = acquireWebGLContext(canvas);
+    if (!probe.supported || !probe.context) {
+      setWebglUnavailable(true);
+      return;
+    }
+
+    const isSoftwareGl = probe.isSoftwareGl;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
+        canvas,
+        context: probe.context,
         antialias: !isSoftwareGl,
         alpha: true,
         powerPreference: 'high-performance',
@@ -875,19 +889,21 @@ export function HiMo9Panel3D({
       <div
         ref={mountRef}
         data-testid="himo9-3d-canvas"
-        className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
+        className={`absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing ${
+          webglUnavailable ? 'hidden' : ''
+        }`}
       />
 
-      {/* Graceful Static Image Fallback if WebGL is unavailable */}
+      {/* Interactive 360° CSS 3D Fallback when browser WebGL is disabled or sandboxed */}
       {webglUnavailable && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#070B14] p-8">
-          <img
-            src={frontTextureUrl}
-            alt="LONGi Hi-MO 9 Bifacial Solar Panel"
-            referrerPolicy="no-referrer"
-            className="max-h-[70vh] w-auto object-contain rounded-lg border border-white/10"
-          />
-        </div>
+        <HiMo9PanelCss3D
+          lang={lang}
+          frontTextureUrl={frontTextureUrl}
+          backTextureUrl={backTextureUrl}
+          activeHotspotId={activeHotspotId}
+          targetRotation={css3dTargetRot}
+          onSelectHotspot={handleSelectHotspot}
+        />
       )}
 
       {/* Top-Left Minimal Studio Header (solid rgba, zero backdrop-blur over WebGL) */}
@@ -905,42 +921,44 @@ export function HiMo9Panel3D({
         </div>
       </div>
 
-      {/* 4 Interactive Projected Floating Hotspots (positioned via direct DOM transform) */}
-      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        {PANEL_HOTSPOTS.map((hotspot) => {
-          const isSelected = activeHotspotId === hotspot.id;
-          const accentBorder =
-            hotspot.accent === 'gold'
-              ? isSelected
-                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                : 'border-amber-400/45 bg-[#070B14]/88 text-slate-100 hover:border-amber-400'
-              : isSelected
-              ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-              : 'border-cyan-400/45 bg-[#070B14]/88 text-slate-100 hover:border-cyan-400';
+      {/* 4 Interactive Projected Floating Hotspots for WebGL mode */}
+      {!webglUnavailable && (
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          {PANEL_HOTSPOTS.map((hotspot) => {
+            const isSelected = activeHotspotId === hotspot.id;
+            const accentBorder =
+              hotspot.accent === 'gold'
+                ? isSelected
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-amber-400/45 bg-[#070B14]/88 text-slate-100 hover:border-amber-400'
+                : isSelected
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                : 'border-cyan-400/45 bg-[#070B14]/88 text-slate-100 hover:border-cyan-400';
 
-          return (
-            <button
-              key={hotspot.id}
-              ref={(el) => {
-                hotspotElsRef.current[hotspot.id] = el;
-              }}
-              type="button"
-              onClick={() => handleSelectHotspot(hotspot)}
-              aria-pressed={isSelected}
-              className={`pointer-events-auto absolute top-0 left-0 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${accentBorder}`}
-            >
-              <span
-                className={`font-mono-num text-[11px] font-bold ${
-                  hotspot.accent === 'gold' ? 'text-amber-400' : 'text-cyan-400'
-                }`}
+            return (
+              <button
+                key={hotspot.id}
+                ref={(el) => {
+                  hotspotElsRef.current[hotspot.id] = el;
+                }}
+                type="button"
+                onClick={() => handleSelectHotspot(hotspot)}
+                aria-pressed={isSelected}
+                className={`pointer-events-auto absolute top-0 left-0 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${accentBorder}`}
               >
-                {hotspot.index}
-              </span>
-              <span className="hidden sm:inline">{hotspot.title[lang]}</span>
-            </button>
-          );
-        })}
-      </div>
+                <span
+                  className={`font-mono-num text-[11px] font-bold ${
+                    hotspot.accent === 'gold' ? 'text-amber-400' : 'text-cyan-400'
+                  }`}
+                >
+                  {hotspot.index}
+                </span>
+                <span className="hidden sm:inline">{hotspot.title[lang]}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Collapsible Unified Bottom Control Dock + Active Hotspot Spec Readout */}
       <div className="pointer-events-none absolute bottom-5 inset-x-0 z-20 flex flex-col items-center px-4">
@@ -1038,14 +1056,14 @@ export function HiMo9Panel3D({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => flyCameraTo([0, 0.25, 4.45], [0, -0.12, 0])}
+                onClick={() => flyCameraTo([0, 0.25, 4.45], [0, -0.12, 0], { rotX: 4, rotY: 0 })}
                 className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
                 {COPY.hero.controls.frontView[lang]}
               </button>
               <button
                 type="button"
-                onClick={() => flyCameraTo([0, 0.2, -4.45], [0, -0.12, 0])}
+                onClick={() => flyCameraTo([0, 0.2, -4.45], [0, -0.12, 0], { rotX: 4, rotY: 180 })}
                 className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-400/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
                 {COPY.hero.controls.rearView[lang]}
