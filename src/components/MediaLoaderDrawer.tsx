@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Film, Image as ImageIcon, RotateCcw, Upload, X } from 'lucide-react';
+import { Box, Film, Image as ImageIcon, RotateCcw, Upload, X } from 'lucide-react';
 import {
   COPY,
   Language,
@@ -121,6 +121,8 @@ export function MediaLoaderDrawer({
                   <div className="flex items-start gap-2.5 min-w-0">
                     {slot.kind === 'video' ? (
                       <Film className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                    ) : slot.kind === 'model' ? (
+                      <Box className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                     ) : (
                       <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden="true" />
                     )}

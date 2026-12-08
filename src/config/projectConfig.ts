@@ -6,14 +6,15 @@ export type MediaSlotKey =
   | 'aerialOverviewVideo'
   | 'nightRevealVideo'
   | 'panelFrontTexture'
-  | 'panelBackTexture';
+  | 'panelBackTexture'
+  | 'canopy3DModel';
 
 export interface MediaSlotConfig {
   key: MediaSlotKey;
   expectedPath: string;
   bundledFallback: string | null;
   accept: string;
-  kind: 'video' | 'image';
+  kind: 'video' | 'image' | 'model';
   label: Record<Language, string>;
   description: Record<Language, string>;
 }
@@ -39,6 +40,88 @@ export interface EngineeringKpi {
   detail: Record<Language, string>;
   accent: 'gold' | 'cyan';
 }
+
+export type CostScenarioId = 'grid' | 'hybrid' | 'diesel';
+export type CurrencyCode = 'USD' | 'LYD';
+
+export interface CostScenarioConfig {
+  id: CostScenarioId;
+  rateUsdPerKwh: number;
+  dieselOffsetShare: number;
+  shortLabel: Record<Language, string>;
+  label: Record<Language, string>;
+  description: Record<Language, string>;
+}
+
+export const IMPACT_CONFIG = {
+  installedCapacityKw: 2800,
+  sebhaSpecificYieldKwhPerKwp: 1833,
+  yearOnePerformanceFactor: 0.99,
+  annualDegradationRate: 0.0035,
+  co2FactorKgPerKwh: 0.827,
+  usdToLydRate: 6.35,
+  dieselLitersPerKwh: 0.27,
+  co2KgPerMatureTreePerYear: 22,
+  co2TonnesPerCarPerYear: 4.6,
+  minYears: 1,
+  maxYears: 25,
+  defaultYears: 25,
+  defaultScenario: 'hybrid' as CostScenarioId,
+  defaultCurrency: 'USD' as CurrencyCode,
+  costScenarios: {
+    grid: {
+      id: 'grid',
+      rateUsdPerKwh: 0.11,
+      dieselOffsetShare: 0,
+      shortLabel: {
+        en: 'Commercial Grid',
+        ar: 'الشبكة التجارية',
+      },
+      label: {
+        en: 'GECOL Commercial Tariff',
+        ar: 'التعرفة التجارية للشبكة',
+      },
+      description: {
+        en: '$0.11/kWh · 0% diesel offset share',
+        ar: '0.11$ / ك.و.س · 0% تعويض ديزل',
+      },
+    },
+    hybrid: {
+      id: 'hybrid',
+      rateUsdPerKwh: 0.16,
+      dieselOffsetShare: 0.3,
+      shortLabel: {
+        en: 'Hybrid Blend',
+        ar: 'مزيج الشبكة والمولدات',
+      },
+      label: {
+        en: 'Hybrid Grid + Diesel',
+        ar: 'مزيج الشبكة والمولدات',
+      },
+      description: {
+        en: '$0.16/kWh · 30% diesel offset share',
+        ar: '0.16$ / ك.و.س · 30% تعويض ديزل',
+      },
+    },
+    diesel: {
+      id: 'diesel',
+      rateUsdPerKwh: 0.28,
+      dieselOffsetShare: 1.0,
+      shortLabel: {
+        en: 'Diesel Backup',
+        ar: 'بديل مولدات الديزل',
+      },
+      label: {
+        en: 'Full Diesel Generator Offset',
+        ar: 'بديل مولدات الديزل',
+      },
+      description: {
+        en: '$0.28/kWh · 100% diesel offset share',
+        ar: '0.28$ / ك.و.س · 100% تعويض ديزل',
+      },
+    },
+  } as Record<CostScenarioId, CostScenarioConfig>,
+} as const;
 
 export const PROJECT_NUMBERS = {
   totalPanels: 3810,
@@ -153,6 +236,21 @@ export const MEDIA_SLOTS: MediaSlotConfig[] = [
     description: {
       en: 'Nighttime 3500K LED reveal clip (/media/night-reveal.mp4)',
       ar: 'عرض الإنارة الليلية 3500K (/media/night-reveal.mp4)',
+    },
+  },
+  {
+    key: 'canopy3DModel',
+    expectedPath: '/media/canopy-model.glb',
+    bundledFallback: null,
+    accept: '.glb,.gltf,model/gltf-binary,model/gltf+json',
+    kind: 'model',
+    label: {
+      en: '3D Canopy Model (.GLB / .GLTF)',
+      ar: 'نموذج المظلة ثلاثي الأبعاد (.GLB / .GLTF)',
+    },
+    description: {
+      en: 'Optional SketchUp/CAD export to override the procedural 3D carport (/media/canopy-model.glb)',
+      ar: 'نموذج SketchUp/CAD اختياري لاستبدال المظلة المولّدة في جولة 3D (/media/canopy-model.glb)',
     },
   },
 ];
@@ -300,7 +398,9 @@ export const COPY = {
     overview: { en: 'Overview', ar: 'نظرة عامة' },
     panel3d: { en: 'Hi-MO 9 3D', ar: 'لوح Hi-MO 9' },
     engineering: { en: 'Engineering', ar: 'الهندسة والطاقة' },
+    impact: { en: 'Cost & CO₂', ar: 'التوفير والبيئة' },
     architecture: { en: 'Architecture', ar: 'التصميم المعماري' },
+    explorer3d: { en: '3D Space', ar: 'جولة 3D حرة' },
     nightReveal: { en: 'Night Reveal', ar: 'الإنارة الليلية' },
     mediaLoader: { en: 'Media Loader', ar: 'محمّل الوسائط' },
   },
@@ -361,8 +461,8 @@ export const COPY = {
       ar: 'مصممة لتحمل الإشعاع الصحراوي وتوفير استقلالية ليلية كاملة',
     },
     subtitle: {
-      en: 'Every megawatt-hour is engineered exclusively for the carport ecosystem—eliminating grid dependence for parking illumination with zero EV load and no terminal tie-in.',
-      ar: 'نظام طاقة مستقل مخصص بالكامل لمظلات المواقف وإنارتها الليلية، دون شواحن سيارات كهربائية ودون خطوط ربط مع مبنى الركاب.',
+      en: 'Engineered to power Sebha International Airport’s full terminal, operational facilities, and 3500K canopy lighting—combining 2.8 MWh desert solar generation with 8 MWh battery storage.',
+      ar: 'منظومة طاقة هجينة مصممة لتغذية كامل مطار سبها الدولي ومرافقه التشغيلية إلى جانب إنارة المظلات (3500K)، بدمج إنتاج شمسي 2.8 ميغاواط/ساعة مع وحدة تخزين 8 ميغاواط/ساعة.',
     },
     flowTitle: {
       en: 'Hybrid Energy Flow Architecture',
@@ -374,12 +474,73 @@ export const COPY = {
       night: { en: 'Night BESS Autonomy', ar: 'التشغيل الليلي من البطاريات' },
     },
     scopeExclusionLabel: {
-      en: 'Strict Scope Integrity',
-      ar: 'نطاق المشروع الهندسي المحدد',
+      en: 'Airport Power Scope',
+      ar: 'نطاق تغذية المطار',
     },
     scopeExclusionText: {
-      en: 'Dedicated Carport Microgrid · Zero EV Chargers · No Power Lines to Terminal Building',
-      ar: 'شبكة مستقلة للمظلات فقط · بدون شواحن سيارات كهربائية · بدون خطوط طاقة إلى مبنى الركاب',
+      en: 'Full Sebha International Airport Power Supply · Integrated 3500K Canopy LEDs · 8 MWh BESS Reserve',
+      ar: 'تغذية كهربائية متكاملة لكامل مطار سبها الدولي · إنارة مظلات مدمجة 3500K · احتياطي تخزين 8 ميغاواط/ساعة',
+    },
+  },
+  impact: {
+    kicker: {
+      en: 'Financial Return & Carbon Offset',
+      ar: 'العائد المالي وخفض الانبعاثات الكربونية',
+    },
+    title: {
+      en: 'Long-Term Cost Savings & Environmental Impact',
+      ar: 'التوفير المالي والأثر البيئي على المدى الطويل',
+    },
+    subtitle: {
+      en: 'Model 25-year cumulative operational savings, avoided diesel fuel, and carbon reduction across Sebha’s high-irradiance solar profile.',
+      ar: 'استعرض التوفير التشغيلي التراكمي على مدار 25 عاماً، ووقود الديزل الموفّر، وخفض الانبعاثات الكربونية وفق الإشعاع الشمسي في سبها.',
+    },
+    controls: {
+      scenarioLabel: { en: 'Energy Cost Scenario', ar: 'سيناريو تكلفة الطاقة' },
+      currencyLabel: { en: 'Display Currency', ar: 'عملة العرض' },
+      horizonLabel: { en: 'Projection Horizon', ar: 'الأفق الزمني للتوقعات' },
+      yearSingular: { en: 'Year', ar: 'سنة' },
+      yearPlural: { en: 'Years', ar: 'سنوات' },
+      yrShort: { en: 'YR', ar: 'سنة' },
+      yrsShort: { en: 'YRS', ar: 'سنة' },
+    },
+    financial: {
+      title: { en: 'Cost Saved', ar: 'التوفير المالي' },
+      cumulativeLabel: { en: 'Total Cumulative Savings', ar: 'إجمالي التوفير التراكمي' },
+      annualAvgLabel: { en: 'Annual Average', ar: 'المتوسط السنوي' },
+      perYear: { en: '/ yr', ar: '/ سنوياً' },
+      chartTitle: { en: 'Cumulative Savings Trajectory (Year 1 → 25)', ar: 'منحنى التوفير التراكمي (السنة 1 ← 25)' },
+      legendSolar: { en: 'Cumulative Solar Savings', ar: 'التوفير الشمسي التراكمي' },
+      legendFossil: { en: 'Avoided Fossil / Grid Spend', ar: 'تكلفة الوقود/الشبكة المتجنبة' },
+      cleanEnergyLabel: { en: 'Clean Energy Output', ar: 'إنتاج الطاقة النظيفة' },
+      dieselAvoidedLabel: { en: 'Diesel Fuel Avoided', ar: 'وقود الديزل الموفّر' },
+      gridOnlyNote: { en: 'Pure grid tariff offset (0% diesel)', ar: 'تعويض كامل من الشبكة العامة (0% ديزل)' },
+      litersUnit: { en: 'L', ar: 'لتر' },
+      hoverHint: { en: 'Hover or tap any year for exact breakdown', ar: 'مرّر المؤشر على أي سنة لعرض التفاصيل الدقيقة' },
+    },
+    environmental: {
+      title: { en: 'CO₂ Reduction', ar: 'الأثر البيئي وخفض الكربون' },
+      totalCo2Label: { en: 'Total CO₂ Avoided', ar: 'إجمالي انبعاثات CO₂ المتجنبة' },
+      tonnesUnit: { en: 'tonnes', ar: 'طن' },
+      tonnesPerYear: { en: 'tonnes / yr avg', ar: 'طن / سنوياً بالمتوسط' },
+      lifecycleShare: { en: 'of 25-Yr Lifecycle Target', ar: 'من هدف الـ 25 عاماً' },
+      equivalentsHeading: { en: 'Real-World Carbon Equivalents', ar: 'المكافئات البيئية الواقعية' },
+      treesTitle: { en: 'Equivalent Mature Trees', ar: 'ما يعادل أشجاراً بالغة' },
+      treesUnit: { en: 'trees / yr', ar: 'شجرة / سنوياً' },
+      treesBasis: { en: 'Based on 22 kg CO₂ absorbed per mature tree annually', ar: 'بناءً على امتصاص 22 كجم CO₂ لكل شجرة بالغة سنوياً' },
+      carsTitle: { en: 'Passenger Cars Removed', ar: 'سيارات ركاب مُزالة من الطرق' },
+      carsUnit: { en: 'cars / yr', ar: 'سيارة / سنوياً' },
+      carsBasis: { en: 'Based on 4.6 tonnes CO₂ emitted per vehicle annually', ar: 'بناءً على انبعاث 4.6 طن CO₂ لكل سيارة سنوياً' },
+      coolingTitle: { en: 'Shaded Desert Cooling Benefit', ar: 'التبريد الصحراوي وتخفيف الجزر الحرارية' },
+      coolingMetric: { en: '3,810 Bifacial Canopy Modules', ar: '3,810 لوح مظلل للمواقف' },
+      coolingDesc: {
+        en: 'Continuous overhead shading lowers asphalt heat-island absorption and reduces vehicle cabin temperatures across all Sebha parking wings.',
+        ar: 'يوفّر التظليل المتواصل خفضاً ملموساً لامتصاص الحرارة في الإسفلت وتقليل درجة حرارة مقصورات المركبات في جميع أجنحة مواقف مطار سبها.',
+      },
+    },
+    methodology: {
+      en: 'Engineering estimates based on Sebha solar yield (1,833 kWh/kWp/yr), Libya grid emission factor (0.827 kg CO₂/kWh), and LONGi Hi-MO 9 degradation specs. Values update live by scenario.',
+      ar: 'تقديرات هندسية مبنية على الإنتاج الشمسي في سبها (1,833 ك.و.س/ك.و.ذ سنوياً)، ومعامل انبعاث الشبكة الليبية (0.827 كجم CO₂/ك.و.س)، ومواصفات تراجع كفاءة ألواح LONGi Hi-MO 9. تتحدث القيم فورياً حسب السيناريو.',
     },
   },
   architecture: {
@@ -466,14 +627,82 @@ export const COPY = {
       after: { en: 'Lit Canopy', ar: 'بعد الإنارة' },
     },
   },
+  explorer3d: {
+    kicker: {
+      en: 'Interactive Real-Time WebGL Space',
+      ar: 'فضاء تفاعلي ثلاثي الأبعاد بالزمن الحقيقي',
+    },
+    title: {
+      en: 'Free-Roam 3D Canopy Explorer',
+      ar: 'مستكشف المظلة الشمسية ثلاثي الأبعاد بحرية كاملة',
+    },
+    subtitle: {
+      en: 'Orbit 360° around the symmetric curved Y-column bay, inspect underside purlins and LONGi Hi-MO 9 panels, or switch to 1.7m eye-level walk-through mode under the 3500K LED canopy.',
+      ar: 'حرّك الكاميرا بحرية 360° حول أعمدة Y الفولاذية المنحنية، وتفحّص العوارض السفلية وألواح LONGi Hi-MO 9، أو انتقل لوضع المشي على مستوى العين (1.7 م) أسفل إنارة LED الدافئة 3500K.',
+    },
+    presets: {
+      orbit: { en: 'Free Orbit', ar: 'دوران حر 360°' },
+      walk: { en: 'Walk Under Canopy', ar: 'المشي تحت المظلة' },
+      side: { en: 'Side Elevation', ar: 'الواجهة الجانبية V' },
+      top: { en: 'Top Solar Array', ar: 'منظور الألواح العلوي' },
+    },
+    toggles: {
+      dayMode: { en: 'Sebha Daylight', ar: 'نهار سبها' },
+      nightMode: { en: 'Night 3500K LEDs', ar: 'ليل وإنارة 3500K' },
+      desertHorizon: { en: 'Desert Sky', ar: 'أفق صحراوي' },
+      studioBackdrop: { en: 'Dark Studio', ar: 'استوديو داكن' },
+      loadGlb: { en: 'Load .GLB', ar: 'تحميل .GLB' },
+      customGlbActive: { en: 'Custom .GLB Active', ar: 'نموذج .GLB مفعّل' },
+      hideControls: { en: 'Hide HUD', ar: 'إخفاء التحكم' },
+      showControls: { en: 'Show Controls', ar: 'إظهار التحكم' },
+      resetCamera: { en: 'Reset View', ar: 'إعادة الضبط' },
+    },
+    hints: {
+      orbit: {
+        en: 'Left-drag to orbit · Right-drag to pan · Scroll to zoom',
+        ar: 'اسحب بالزر الأيسر للدوران · الزر الأيمن للتحريك · العجلة للتقريب',
+      },
+      walk: {
+        en: 'WASD / Arrow keys or pad to walk (1.7m) · Drag to look around',
+        ar: 'مفاتيح WASD أو الأسهم للمشي (1.7م) · اسحب للالتفات بحرية',
+      },
+    },
+    dpad: {
+      forward: { en: 'Move forward', ar: 'تقدّم للأمام' },
+      backward: { en: 'Move backward', ar: 'تراجع للخلف' },
+      left: { en: 'Strafe left', ar: 'تحرك لليسار' },
+      right: { en: 'Strafe right', ar: 'تحرك لليمين' },
+    },
+    modelStatus: {
+      loading: { en: 'Loading 3D model…', ar: 'جاري تحميل النموذج ثلاثي الأبعاد…' },
+      error: {
+        en: 'Could not load custom .GLB file. Reverting to procedural canopy.',
+        ar: 'تعذّر تحميل ملف .GLB المخصص. تم الرجوع للمظلة الهندسية الافتراضية.',
+      },
+    },
+    fallback: {
+      title: {
+        en: 'Hardware WebGL Required for Free-Roam 3D Explorer',
+        ar: 'يتطلب المستكشف ثلاثي الأبعاد دعم WebGL الرسومي',
+      },
+      desc: {
+        en: 'This browser session has WebGL disabled. Open in a standard desktop or mobile browser to orbit, pan, and walk underneath the 4-column RAL 7016 Y-frame solar canopy in real time.',
+        ar: 'تم تعطيل WebGL في جلسة المتصفح هذه. افتح العرض في متصفح قياسي لاستكشاف المظلة الفولاذية ذات الأربعة أعمدة Y والإنارة الليلية 3500K بالزمن الحقيقي.',
+      },
+      specStrip: {
+        en: '4 Symmetric Curved Y-Columns · RAL 7016 Steel · 8° V-Roof · 20 Double-Row Bays · 3500K LEDs',
+        ar: '4 أعمدة Y منحنية متماثلة · فولاذ RAL 7016 · سقف V بزاوية 8° · 20 موقفاً مزدوجاً · إنارة 3500K',
+      },
+    },
+  },
   mediaDrawer: {
     title: {
       en: 'Live Presentation Media Loader',
       ar: 'محمّل وسائط العرض التقديمي المباشر',
     },
     subtitle: {
-      en: 'Drag and drop local .mp4 videos or .jpg/.png textures for instant offline client demos—no redeploy required.',
-      ar: 'اسحب وأفلت ملفات الفيديو (.mp4) أو الصور (.jpg/.png) محلياً لتشغيلها فوراً في العروض التقديمية دون إعادة نشر.',
+      en: 'Drag and drop local .mp4 videos, .jpg/.png textures, or .glb/.gltf 3D models for instant offline client demos—no redeploy required.',
+      ar: 'اسحب وأفلت ملفات الفيديو (.mp4) أو الصور (.jpg/.png) أو نماذج ثلاثية الأبعاد (.glb/.gltf) محلياً لتشغيلها فوراً في العروض التقديمية دون إعادة نشر.',
     },
     dropHint: {
       en: 'Drop file here or browse',

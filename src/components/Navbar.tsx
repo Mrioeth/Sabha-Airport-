@@ -31,8 +31,9 @@ export function Navbar({
       },
     },
     { href: '#engineering-dashboard', label: COPY.nav.engineering[lang], onClick: undefined },
+    { href: '#impact-savings', label: COPY.nav.impact[lang], onClick: undefined },
     { href: '#architectural-showcase', label: COPY.nav.architecture[lang], onClick: undefined },
-    { href: '#night-reveal', label: COPY.nav.nightReveal[lang], onClick: undefined },
+    { href: '#canopy-3d-space', label: COPY.nav.explorer3d[lang], onClick: undefined },
   ];
 
   return (
@@ -49,7 +50,7 @@ export function Navbar({
         {/* Zone 2: Clean single-line navigation links */}
         <nav
           aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary Navigation'}
-          className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-300"
+          className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-300"
         >
           {navLinks.map((link) => (
             <a

@@ -27,7 +27,6 @@ export function ScrollHeroSection({
   const [heroState, setHeroState] = useState<HeroPhaseState>(() =>
     computeHeroPhaseState(0)
   );
-  const [videoDuration, setVideoDuration] = useState<number>(0);
 
   // Smooth rAF interpolation state for Apple-grade lag-free scroll scrubbing
   const targetScrollProgressRef = useRef(0);
@@ -107,19 +106,6 @@ export function ScrollHeroSection({
     };
   }, [sectionRef]);
 
-  const jumpToProgress = (targetProgress: number) => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const sectionTop = section.getBoundingClientRect().top + window.scrollY;
-    const scrollableDistance = Math.max(1, section.offsetHeight - window.innerHeight);
-    window.scrollTo({
-      top: sectionTop + scrollableDistance * targetProgress,
-      behavior: 'smooth',
-    });
-  };
-
-  const progressPercent = Math.round(heroState.progress * 100);
-
   return (
     <section
       id="hero-installation"
@@ -151,7 +137,6 @@ export function ScrollHeroSection({
             preload="auto"
             onLoadedMetadata={(e) => {
               const v = e.currentTarget;
-              setVideoDuration(v.duration || 0);
               v.pause();
               const currentState = computeHeroPhaseState(smoothScrollProgressRef.current);
               const initialTime =
@@ -262,65 +247,6 @@ export function ScrollHeroSection({
             backTextureUrl={backTextureUrl}
             isActive={heroState.is3DInteractive}
           />
-        </div>
-
-        {/* SLEEK PHASE & SCRUB PROGRESS HUD (Top-Right / Top-Left in RTL, stays out of center 3D viewport) */}
-        <div className="pointer-events-none absolute top-20 inset-x-0 z-20 mx-auto flex max-w-7xl justify-end px-4 sm:px-6 lg:px-8">
-          <div className="pointer-events-auto flex flex-col gap-2 rounded-xl border border-white/10 bg-[#070B14]/85 px-3.5 py-2.5 shadow-xl">
-            <div className="flex items-center justify-between gap-4 text-[11px] font-medium">
-              <span className="text-slate-300">
-                {heroState.phase === 1
-                  ? COPY.hero.phases.p1[lang]
-                  : heroState.phase === 2
-                  ? COPY.hero.phases.p2[lang]
-                  : COPY.hero.phases.p3[lang]}
-              </span>
-              <span className="font-mono-num font-semibold text-amber-400">
-                {progressPercent}%
-              </span>
-            </div>
-
-            {/* Linear Progress Bar */}
-            <div className="h-1 w-44 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full bg-gradient-to-r from-amber-500 to-cyan-400 transition-[width] duration-75"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-
-            {/* Direct Presentation Phase Jump Buttons */}
-            <div className="flex items-center gap-1 pt-0.5">
-              {[
-                { phase: 1 as const, label: '01', target: 0.15, aria: COPY.hero.phases.p1[lang] },
-                { phase: 2 as const, label: '02', target: 0.56, aria: COPY.hero.phases.p2[lang] },
-                { phase: 3 as const, label: '03', target: 0.88, aria: COPY.hero.phases.p3[lang] },
-              ].map((item) => {
-                const active = heroState.phase === item.phase;
-                return (
-                  <button
-                    key={item.phase}
-                    type="button"
-                    onClick={() => jumpToProgress(item.target)}
-                    aria-label={item.aria}
-                    className={`flex-1 rounded px-2 py-1 font-mono-num text-[11px] font-semibold transition-colors ${
-                      active
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {heroState.phase === 1 && videoDuration > 0 && (
-              <div className="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-                <span>{(heroState.videoProgress * videoDuration).toFixed(1)}s</span>
-                <span>{videoDuration.toFixed(1)}s</span>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </section>

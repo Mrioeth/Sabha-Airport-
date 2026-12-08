@@ -8,8 +8,9 @@ import {
 import { Navbar } from './components/Navbar';
 import { ScrollHeroSection } from './components/ScrollHeroSection';
 import { EngineeringDashboard } from './components/EngineeringDashboard';
+import { ImpactSustainabilitySection } from './components/ImpactSustainabilitySection';
 import { ArchitecturalShowcase } from './components/ArchitecturalShowcase';
-import { NightRevealSection } from './components/NightRevealSection';
+import { CanopyExplorer3D } from './components/CanopyExplorer3D';
 import {
   CustomMediaEntry,
   MediaLoaderDrawer,
@@ -93,7 +94,8 @@ export default function App() {
   const groundVideoUrl = customMedia.groundPushInVideo?.url ?? null;
   const aerialVideoUrl =
     customMedia.aerialOverviewVideo?.url ?? BUNDLED_ASSETS.aerialOverviewVideo;
-  const nightVideoUrl = customMedia.nightRevealVideo?.url ?? null;
+  const customCanopyModelUrl = customMedia.canopy3DModel?.url ?? null;
+  const customCanopyModelName = customMedia.canopy3DModel?.fileName ?? null;
 
   return (
     <div className="min-h-screen bg-[#070B14] text-slate-100">
@@ -116,6 +118,8 @@ export default function App() {
 
         <EngineeringDashboard lang={lang} />
 
+        <ImpactSustainabilitySection lang={lang} />
+
         <ArchitecturalShowcase
           lang={lang}
           groundVideoUrl={groundVideoUrl}
@@ -123,10 +127,11 @@ export default function App() {
           onOpenMediaLoader={() => setMediaDrawerOpen(true)}
         />
 
-        <NightRevealSection
+        <CanopyExplorer3D
           lang={lang}
-          nightVideoUrl={nightVideoUrl}
-          aerialReferenceVideoUrl={aerialVideoUrl}
+          panelFrontTextureUrl={panelFrontTextureUrl}
+          customModelUrl={customCanopyModelUrl}
+          customModelName={customCanopyModelName}
           onOpenMediaLoader={() => setMediaDrawerOpen(true)}
         />
       </main>

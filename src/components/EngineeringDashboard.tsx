@@ -186,8 +186,8 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                 role="img"
                 aria-label={
                   lang === 'ar'
-                    ? 'مخطط تدفق الطاقة من المظلات الشمسية إلى محول 2 ميغاواط والإنارة 3500K ووحدة التخزين 8 ميغاواط بدون شواحن سيارات أو ربط بالمبنى'
-                    : 'Hybrid energy flow diagram from Solar Canopies to 2 MWh Inverter, 3500K Canopy LEDs, and 8 MWh Battery Storage with zero EV chargers and no terminal power lines'
+                    ? 'مخطط تدفق الطاقة من المظلات الشمسية إلى محول 2 ميغاواط لتغذية كامل مطار سبها الدولي وإنارة المظلات 3500K ووحدة التخزين 8 ميغاواط'
+                    : 'Hybrid energy flow diagram from Solar Canopies to 2 MWh Inverter supplying Full Sebha International Airport Power, 3500K Canopy LEDs, and 8 MWh Battery Storage'
                 }
               >
                 <defs>
@@ -283,7 +283,7 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                   fontFamily="JetBrains Mono, monospace"
                   fontWeight="600"
                 >
-                  {ledActive ? `${(flow.canopyLedLoadMW * 1000).toFixed(0)} kW LED` : '0 kW (Day)'}
+                  {ledActive ? `${(flow.canopyLedLoadMW * 1000).toFixed(0)} kW Load` : '0 kW (Day)'}
                 </text>
 
                 <text
@@ -397,12 +397,12 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                     fontFamily="Inter, Cairo, sans-serif"
                   >
                     {lang === 'ar'
-                      ? 'توجيه ثنائي بين الألواح والبطارية'
-                      : 'Bi-directional Canopy / BESS Dispatch'}
+                      ? 'توزيع ثنائي للمطار والمظلات والبطاريات'
+                      : 'Full Airport, Canopy & BESS Dispatch'}
                   </text>
                 </g>
 
-                {/* NODE 3A: Integrated 3500K Canopy LED Lighting */}
+                {/* NODE 3A: Full Airport Power & Canopy Lighting */}
                 <g transform="translate(705, 22)">
                   <rect
                     width="235"
@@ -416,47 +416,47 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                     x="18"
                     y="30"
                     fill="#FBBF24"
-                    fontSize="11"
+                    fontSize="10.5"
                     fontWeight="600"
                     fontFamily="Inter, Cairo, sans-serif"
                   >
-                    {lang === 'ar' ? '03أ · إنارة المظلات المدمجة' : '03A · INTEGRATED LIGHTING'}
+                    {lang === 'ar' ? '03أ · طاقة المطار والإنارة' : '03A · FULL AIRPORT & LIGHTING'}
                   </text>
                   <text
                     x="18"
-                    y="58"
+                    y="57"
                     fill="#FFFFFF"
-                    fontSize="19"
+                    fontSize="16"
                     fontWeight="700"
-                    fontFamily="JetBrains Mono, monospace"
+                    fontFamily="JetBrains Mono, Cairo, sans-serif"
                   >
-                    3500K LED
+                    {lang === 'ar' ? 'كامل المطار والإنارة' : 'Full Airport + 3500K'}
                   </text>
                   <text
                     x="18"
-                    y="82"
+                    y="81"
                     fill="#CBD5E1"
-                    fontSize="12"
+                    fontSize="11.5"
                     fontFamily="Inter, Cairo, sans-serif"
                   >
                     {lang === 'ar'
-                      ? 'إنارة معمارية دافئة أسفل المظلات'
-                      : 'Linear Under-Canopy Luminaires'}
+                      ? 'مبنى المطار والمرافق وإنارة المظلات'
+                      : 'Terminal, Facilities & Canopy LEDs'}
                   </text>
                   <text
                     x="18"
                     y="100"
                     fill={ledActive ? '#FCD34D' : '#64748B'}
-                    fontSize="11"
+                    fontSize="10.5"
                     fontFamily="Inter, Cairo, sans-serif"
                   >
                     {ledActive
                       ? lang === 'ar'
-                        ? 'الحالة: تعمل ليلاً بكفاءة كاملة'
-                        : 'Active · Evening / Night Illumination'
+                        ? 'الحالة: تغذية المطار والإنارة الليلية'
+                        : 'Active · Full Airport & Night Lighting'
                       : lang === 'ar'
-                      ? 'الحالة: وضع الاستعداد النهاري'
-                      : 'Standby · Daylight Hours'}
+                      ? 'الحالة: أولوية الشحن النهاري للتخزين'
+                      : 'Standby · Solar Priority to BESS'}
                   </text>
                 </g>
 
@@ -497,13 +497,13 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                     fontSize="12"
                     fontFamily="Inter, Cairo, sans-serif"
                   >
-                    {lang === 'ar' ? 'وحدة تخزين مخصصة للمواقف' : 'Dedicated Carport Reserve Bank'}
+                    {lang === 'ar' ? 'وحدة تخزين احتياطي لكامل المطار' : 'Dedicated Airport Reserve Bank'}
                   </text>
                   <text
                     x="18"
                     y="100"
                     fill="#38BDF8"
-                    fontSize="11"
+                    fontSize="10.5"
                     fontFamily="Inter, Cairo, sans-serif"
                   >
                     {bessCharging
@@ -511,12 +511,12 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                         ? 'جاري الشحن من فائض النهار'
                         : 'Charging from Solar Surplus'
                       : lang === 'ar'
-                      ? 'تفريغ مستقر لتشغيل الإنارة ليلاً'
-                      : 'Discharging for Overnight Lighting'}
+                      ? 'تفريغ مستقر لتغذية المطار والإنارة ليلاً'
+                      : 'Discharging for Airport & Night Lighting'}
                   </text>
                 </g>
 
-                {/* Explicit Architectural Boundary Footnote inside Schematic */}
+                {/* Airport Power Distribution Footnote inside Schematic */}
                 <g transform="translate(20, 292)">
                   <line
                     x1="0"
@@ -534,8 +534,8 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
                     fontFamily="Inter, Cairo, sans-serif"
                   >
                     {lang === 'ar'
-                      ? 'حدود الشبكة المغلقة: 0 شواحن سيارات كهربائية (EV)  ·  0 خطوط ربط كهربائي إلى مبنى الركاب بالمطار'
-                      : 'Closed-Loop Microgrid Boundary:  0 EV Chargers  ·  0 Power Lines Routed to Airport Terminal'}
+                      ? 'توزيع طاقة هجينة لكامل مطار سبها الدولي  ·  إنارة مظلات مدمجة 3500 كلفن  ·  احتياطي تخزين 8 ميغاواط/ساعة'
+                      : 'Full Sebha International Airport Power Distribution  ·  Integrated 3500K Canopy LEDs  ·  8 MWh Reserve'}
                   </text>
                 </g>
               </svg>
@@ -570,7 +570,7 @@ export function EngineeringDashboard({ lang }: EngineeringDashboardProps) {
               <LampCeiling className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
               <div className="text-xs">
                 <p className="font-semibold text-white">
-                  {lang === 'ar' ? 'إنارة المظلات 3500K' : '3500K Canopy LEDs'}
+                  {lang === 'ar' ? 'طاقة المطار وإنارة 3500K' : 'Airport Power & 3500K LEDs'}
                 </p>
                 <p className="mt-0.5 text-slate-400 font-mono-num">
                   {(flow.canopyLedLoadMW * 1000).toFixed(0)} kW
