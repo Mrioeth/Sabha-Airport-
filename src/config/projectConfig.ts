@@ -410,8 +410,8 @@ export const COPY = {
       ar: 'مطار سبها الدولي · جنوب ليبيا',
     },
     title: {
-      en: 'Sebha International Airport — Hybrid Solar Canopy',
-      ar: 'مطار سبها الدولي — المظلات الشمسية الهجينة',
+      en: 'Sebha International Airport',
+      ar: 'مطار سبها الدولي',
     },
     subtitle: {
       en: 'An autonomous 2.8 MWh desert solar carport paired with 8 MWh battery storage and 3500K architectural lighting.',
